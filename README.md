@@ -319,3 +319,7 @@ DuckGL applies a similar shareable-HTML workflow to spatial data.
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Map coordinates, tiles and tracks
+
+The extension includes 20 additional SQL functions. [Function reference and examples](docs/map_analysis.md)

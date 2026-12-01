@@ -1,5 +1,8 @@
 #define DUCKDB_EXTENSION_MAIN
 
+#include "map_analysis_sql.hpp"
+#include "duckdb/parser/statement/create_statement.hpp"
+#include "duckdb/parser/parsed_data/create_macro_info.hpp"
 #include "duckgl_extension.hpp"
 #include "duckdb.hpp"
 #include "duckdb/catalog/catalog.hpp"
@@ -531,7 +534,19 @@ static void RegisterDocumentedFunction(ExtensionLoader &loader, ScalarFunction f
 	loader.RegisterFunction(std::move(info));
 }
 
+template <class REGISTER>
+static void RegisterFeatureMacros(Connection &connection, REGISTER register_macro) {
+	for (auto &statement : connection.ExtractStatements(DUCKGL_FEATURE_SQL)) {
+		auto &info = statement->Cast<CreateStatement>().info->Cast<CreateMacroInfo>();
+		info.internal = true;
+		info.temporary = true;
+		register_macro(info);
+	}
+}
+
 void DuckglExtension::Load(ExtensionLoader &loader) {
+	Connection connection(loader.GetDatabaseInstance());
+	RegisterFeatureMacros(connection, [&](CreateMacroInfo &info) { loader.RegisterFunction(info); });
 	RegisterDocumentedFunction(loader, StartFunction(), {"host", "port"},
 	                           "Start the DuckGL map server on the given host and port.",
 	                           "duckgl_start('127.0.0.1', 8080)");
@@ -555,7 +570,7 @@ std::string DuckglExtension::Version() const {
 #ifdef EXT_VERSION_DUCKGL
 	return EXT_VERSION_DUCKGL;
 #else
-	return "0.2.0";
+	return "0.3.0";
 #endif
 }
 
@@ -584,6 +599,9 @@ DUCKDB_EXTENSION_API void duckgl_init(duckdb::DatabaseInstance &db) {
 	catalog.CreateFunction(*con.context, layer_start);
 	duckdb::CreateScalarFunctionInfo layer_stop(duckdb::LayerStopFunction());
 	catalog.CreateFunction(*con.context, layer_stop);
+
+	duckdb::RegisterFeatureMacros(con,
+	                              [&](duckdb::CreateMacroInfo &info) { catalog.CreateFunction(*con.context, info); });
 
 	con.Commit();
 }
