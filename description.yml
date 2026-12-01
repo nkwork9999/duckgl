@@ -1,7 +1,7 @@
 extension:
   name: duckgl
   description: DuckDB geospatial visualization with deck.gl and MapLibre
-  version: 0.2.0
+  version: 0.3.0
   language: C++
   build: cmake
   license: MIT
@@ -47,3 +47,6 @@ docs:
     duckgl_start_layer(0, view_name). It returns an ephemeral loopback port serving GET
     /api/layer. Call duckgl_stop_layer() on the same connection to close it. The source
     repository also includes a Python viewport and point-grid API.
+
+    Map coordinates, tiles and tracks is available directly after LOAD.
+    [SQL reference and examples](https://github.com/nkwork9999/duckgl/blob/main/docs/map_analysis.md).

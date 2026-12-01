@@ -1,0 +1,146 @@
+# name: test/sql/map_analysis.test
+# description: Map coordinates, tiles and tracks
+# group: [sql]
+
+require duckgl
+
+# duckgl_wrap_longitude
+query I
+SELECT (duckgl_wrap_longitude(541) = -179)::INTEGER;
+----
+1
+
+# duckgl_longitude_delta
+query I
+SELECT (duckgl_longitude_delta(179, -179) = 2)::INTEGER;
+----
+1
+
+# duckgl_distance_km
+query I
+SELECT (abs(duckgl_distance_km(179, 0, -179, 0) - 222.39016) < 0.0001)::INTEGER;
+----
+1
+
+# duckgl_initial_bearing
+query I
+SELECT (abs(duckgl_initial_bearing(10, 0, 11, 0) - 90) < 1e-9)::INTEGER;
+----
+1
+
+# duckgl_destination
+query I
+SELECT (abs((duckgl_destination(179, 0, 90, 222.39016)).lon + 179) < 0.00001)::INTEGER;
+----
+1
+
+# duckgl_midpoint
+query I
+SELECT (abs(abs((duckgl_midpoint(179, 0, -179, 0)).lon) - 180) < 1e-8)::INTEGER;
+----
+1
+
+# duckgl_bounds_contains
+query I
+SELECT (duckgl_bounds_contains(170, -10, -170, 10, 179, 0) AND NOT duckgl_bounds_contains(170,-10,-170,10,0,0))::INTEGER;
+----
+1
+
+# duckgl_bounds_intersect
+query I
+SELECT (duckgl_bounds_intersect(170, -5, -170, 5, -180, 0, -175, 10) AND NOT duckgl_bounds_intersect(-10,-5,0,0,1,-2,4,0))::INTEGER;
+----
+1
+
+# duckgl_bounds_center
+query I
+SELECT ((duckgl_bounds_center(160, 10, -170, 20)).lon = 175 AND (duckgl_bounds_center(160, 10, -170, 20)).lat = 15)::INTEGER;
+----
+1
+
+# duckgl_radius_bounds
+query I
+SELECT ((duckgl_radius_bounds(179, 89, 250)).west = -180 AND (duckgl_radius_bounds(179, 89, 250)).east = 180 AND (duckgl_radius_bounds(179, 89, 250)).north = 90)::INTEGER;
+----
+1
+
+# duckgl_tile_at
+query I
+SELECT ((duckgl_tile_at(0, 0, 2)).x = 2 AND (duckgl_tile_at(0, 0, 2)).y = 2)::INTEGER;
+----
+1
+
+# duckgl_tile_bounds
+query I
+SELECT ((duckgl_tile_bounds(1, 1, 1)).west = 0 AND abs((duckgl_tile_bounds(1, 1, 1)).north) < 1e-9 AND (duckgl_tile_bounds(1, 1, 1)).east = 180)::INTEGER;
+----
+1
+
+# duckgl_tile_quadkey
+query I
+SELECT (duckgl_tile_quadkey(3, 3, 5) = '213')::INTEGER;
+----
+1
+
+# duckgl_quadkey_tile
+query I
+SELECT ((duckgl_quadkey_tile('213')).x = 3 AND (duckgl_quadkey_tile('213')).y = 5 AND (duckgl_quadkey_tile('213')).z = 3)::INTEGER;
+----
+1
+
+# duckgl_tile_ancestor
+query I
+SELECT ((duckgl_tile_ancestor(3, 3, 5, 1)).x = 0 AND (duckgl_tile_ancestor(3, 3, 5, 1)).y = 1)::INTEGER;
+----
+1
+
+# duckgl_tile_children
+query I
+SELECT (length(duckgl_tile_children(1, 1, 0)) = 4 AND (duckgl_tile_children(1, 1, 0))[4].x = 3 AND (duckgl_tile_children(1, 1, 0))[4].y = 1)::INTEGER;
+----
+1
+
+# duckgl_tile_neighbors
+query I
+SELECT (length(duckgl_tile_neighbors(1, 0, 0)) = 3 AND len(duckgl_tile_neighbors(0,0,0)) = 0)::INTEGER;
+----
+1
+
+# duckgl_meters_per_pixel
+query I
+SELECT (abs(duckgl_meters_per_pixel(0, 0) - 156543.03393) < 0.001)::INTEGER;
+----
+1
+
+# duckgl_bounds_geojson
+query I
+SELECT (replace(duckgl_bounds_geojson(170, -10, -170, 10), ' ', '') =
+  '{"type":"MultiPolygon","coordinates":[[[[170,-10],[180,-10],[180,10],[170,10],[170,-10]]],[[[-180,-10],[-170,-10],[-170,10],[-180,10],[-180,-10]]]]}')::INTEGER;
+----
+1
+
+# duckgl_track_length_km
+query I
+SELECT (abs(duckgl_track_length_km([179,-179,-178], [0,0,0]) - 333.58524) < 0.0001)::INTEGER;
+----
+1
+
+query I
+SELECT (duckgl_tile_at(0, 0, 31) IS NULL AND duckgl_quadkey_tile('x') IS NULL)::INTEGER;
+----
+1
+
+query I
+SELECT (duckgl_initial_bearing(0,0,180,0) IS NULL AND duckgl_midpoint(0,0,180,0) IS NULL)::INTEGER;
+----
+1
+
+query I
+SELECT (duckgl_track_length_km([0,NULL,1], [10,10,10]) IS NULL)::INTEGER;
+----
+1
+
+query I
+SELECT (duckgl_bounds_contains(170,-20,180,20,-180,5) AND duckgl_bounds_center(-180,-90,180,90).lon = 0)::INTEGER;
+----
+1

@@ -34,6 +34,23 @@ SELECT duckgl_start('127.0.0.1', 8080);
 SELECT duckgl_stop();
 ```
 
+After loading DuckGL, use DuckDB's catalog to look up the arguments and examples for each function.
+
+```sql
+SELECT function_name, parameters, description, examples
+FROM duckdb_functions()
+WHERE starts_with(function_name, 'duckgl_')
+ORDER BY function_name;
+```
+
+To try the layer example with the cities above, create the view and serve its GeoJSON on an available port.
+
+```sql
+CREATE VIEW city_layer AS SELECT name, population, shape AS geometry FROM cities;
+SELECT duckgl_start_layer(0, 'city_layer');
+SELECT duckgl_stop_layer();
+```
+
 For a locally built extension, replace `INSTALL`/`LOAD duckgl` with
 `LOAD './build/release/extension/duckgl/duckgl.duckdb_extension';` and start the
 CLI with `duckdb -unsigned` for an unsigned development build.
@@ -302,3 +319,7 @@ DuckGL applies a similar shareable-HTML workflow to spatial data.
 ## License
 
 MIT — see [LICENSE](LICENSE).
+
+## Map coordinates, tiles and tracks
+
+The extension includes 20 additional SQL functions. [Function reference and examples](docs/map_analysis.md)

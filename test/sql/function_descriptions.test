@@ -1,0 +1,17 @@
+# name: test/sql/function_descriptions.test
+# description: DuckGL SQL help lists real parameters and examples
+# group: [sql]
+
+require duckgl
+
+query TTT
+SELECT function_name, parameters, examples[1]
+FROM duckdb_functions()
+WHERE function_type = 'scalar' AND starts_with(function_name, 'duckgl_')
+  AND length(description) > 0 AND list_contains(categories, 'spatial')
+ORDER BY function_name;
+----
+duckgl_start	[host, port]	duckgl_start('127.0.0.1', 8080)
+duckgl_start_layer	[port, view_name]	duckgl_start_layer(0, 'city_layer')
+duckgl_stop	[]	duckgl_stop()
+duckgl_stop_layer	[]	duckgl_stop_layer()
