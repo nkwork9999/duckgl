@@ -511,11 +511,40 @@ static ScalarFunction StopFunction() {
 	return function;
 }
 
+static void RegisterDocumentedFunction(ExtensionLoader &loader, ScalarFunction function, vector<string> parameter_names,
+                                       string description, string example) {
+	FunctionDescription docs;
+	auto &signature = function.GetSignature();
+	D_ASSERT(signature.GetParameterCount() == parameter_names.size());
+	for (idx_t i = 0; i < parameter_names.size(); i++) {
+		auto &parameter = signature.GetParameter(i);
+		parameter.SetName(Identifier(parameter_names[i]));
+		docs.parameter_types.push_back(parameter.GetType());
+	}
+	docs.parameter_names = std::move(parameter_names);
+	docs.description = std::move(description);
+	docs.examples.push_back(std::move(example));
+	docs.categories.push_back("spatial");
+	CreateScalarFunctionInfo info(std::move(function));
+	info.on_conflict = OnCreateConflict::ALTER_ON_CONFLICT;
+	info.descriptions.push_back(std::move(docs));
+	loader.RegisterFunction(std::move(info));
+}
+
 void DuckglExtension::Load(ExtensionLoader &loader) {
-	loader.RegisterFunction(StartFunction());
-	loader.RegisterFunction(StopFunction());
-	loader.RegisterFunction(LayerStartFunction());
-	loader.RegisterFunction(LayerStopFunction());
+	RegisterDocumentedFunction(loader, StartFunction(), {"host", "port"},
+	                           "Start the DuckGL map server on the given host and port.",
+	                           "duckgl_start('127.0.0.1', 8080)");
+	RegisterDocumentedFunction(loader, StopFunction(), {}, "Stop the DuckGL map server and return its status.",
+	                           "duckgl_stop()");
+	RegisterDocumentedFunction(
+	    loader, LayerStartFunction(), {"port", "view_name"},
+	    "Serve a GeoJSON snapshot of a committed main-schema view on loopback and return the port. "
+	    "Use port 0 for an available port and a WGS84 geometry column named geometry.",
+	    "duckgl_start_layer(0, 'city_layer')");
+	RegisterDocumentedFunction(loader, LayerStopFunction(), {},
+	                           "Stop this connection's GeoJSON layer server and return true if it was running.",
+	                           "duckgl_stop_layer()");
 }
 
 std::string DuckglExtension::Name() {
