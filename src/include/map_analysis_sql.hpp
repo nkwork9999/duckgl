@@ -146,9 +146,11 @@ CASE WHEN abs(lat_deg) <= 85.0511287798066 AND p_z BETWEEN 0 AND 30 AND p_z = tr
 -- Encode an extent as GeoJSON, splitting a wrapped box into two longitude-safe polygons.
 CREATE MACRO main.duckgl_bounds_geojson(west, south, east, north) AS
 CASE WHEN west BETWEEN -180 AND 180 AND east BETWEEN -180 AND 180 AND south BETWEEN -90 AND north AND north <= 90 THEN
-    CASE WHEN west <= east THEN json_object('type', 'Polygon', 'coordinates', [[[west,south],[east,south],[east,north],[west,north],[west,south]]])
-         ELSE json_object('type', 'MultiPolygon', 'coordinates',
-                          [[[[west,south],[180,south],[180,north],[west,north],[west,south]]], [[[-180,south],[east,south],[east,north],[-180,north],[-180,south]]]]) END END;
+    CASE WHEN west <= east THEN concat('{"type":"Polygon","coordinates":',
+        [[[west,south],[east,south],[east,north],[west,north],[west,south]]]::VARCHAR, '}')
+    ELSE concat('{"type":"MultiPolygon","coordinates":',
+        [[[[west,south],[180,south],[180,north],[west,north],[west,south]]],
+         [[[-180,south],[east,south],[east,north],[-180,north],[-180,south]]]]::VARCHAR, '}') END END;
 
 -- Measure a track by summing successive great-circle legs in list order. Missing or invalid vertices return NULL.
 CREATE MACRO main.duckgl_track_length_km(longitudes, latitudes) AS

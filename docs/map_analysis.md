@@ -148,7 +148,7 @@ SELECT duckgl_meters_per_pixel(0, 0);
 
 ### duckgl_bounds_geojson
 
-Encode an extent as GeoJSON, splitting a wrapped box into two longitude-safe polygons.
+Return GeoJSON text for an extent. A wrapped box produces two polygons split at the antimeridian.
 
 ```sql
 SELECT duckgl_bounds_geojson(170, -10, -170, 10);
